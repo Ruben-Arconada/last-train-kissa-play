@@ -16,10 +16,19 @@
         position: fixed; background: rgba(20, 24, 36, 0.82); border: 1px solid #3a4156;
         border-radius: 8px; padding: 10px 14px; user-select: none; backdrop-filter: blur(4px);
       }
-      #hud-clock { top: 14px; left: 14px; font-size: 20px; letter-spacing: 1px; }
+      /* Columnas de HUD en flujo: los paneles se apilan solos, sin tops
+         fijos que se pisen cuando un panel crece (botón de compra, feed…). */
+      #hud-top {
+        position: fixed; top: 14px; left: 14px; right: 14px; display: flex; flex-direction: column;
+        align-items: flex-start; gap: 8px; pointer-events: none;
+      }
+      #hud-top > .panel { position: static; pointer-events: auto; max-width: 100%; }
+      #hud-bottom { display: contents; }
+      #hud-clock { font-size: 20px; letter-spacing: 1px; }
+      #hud-clock .buy-block2 { margin-top: 6px; }
       #hud-clock .day { font-size: 12px; color: #9aa3b8; display: block; }
       #hud-clock .cash { display: block; font-size: 13px; color: #ffd166; margin-top: 4px; }
-      #hud-modes { top: 14px; right: 14px; display: flex; gap: 6px; }
+      #hud-top > #hud-modes { position: fixed; top: 14px; right: 14px; display: flex; gap: 6px; }
       #hud-speed { bottom: 14px; left: 14px; display: flex; gap: 6px; align-items: center; }
       #hud-speed span { font-size: 11px; color: #9aa3b8; margin-right: 4px; }
       button {
@@ -35,12 +44,16 @@
       #inspector .bar i { display: block; height: 100%; background: #d9a15e; border-radius: 4px; }
       #inspector .action { color: #ffd166; }
       #inspector .scores { margin-top: 8px; color: #9aa3b8; font-size: 11px; line-height: 1.5; }
-      #follow-tag { top: 60px; left: 14px; font-size: 13px; color: #ffd166; display: none; }
+      #follow-tag { font-size: 13px; color: #ffd166; display: none; }
       #inspector h3 { cursor: pointer; }
-      #report {
+      #report, #help {
         display: none; top: 50%; left: 50%; transform: translate(-50%, -50%);
         min-width: 260px; max-width: 90vw; font-size: 13px; z-index: 10;
       }
+      #help { z-index: 11; width: 340px; max-height: 86vh; overflow-y: auto; line-height: 1.45; }
+      #help h3 { font-size: 14px; color: #ffd166; margin-bottom: 8px; }
+      #help p { margin: 7px 0; color: #c9d0e0; }
+      #help button { margin-top: 8px; width: 100%; }
       #report h3 { font-size: 14px; color: #ffd166; margin-bottom: 8px; }
       #report .big { font-size: 16px; margin: 6px 0; }
       #report table { width: 100%; border-collapse: collapse; margin: 8px 0; color: #c9d0e0; }
@@ -53,7 +66,7 @@
         font-size: 12px; color: #d9a15e; max-width: 60vw; text-align: center;
       }
       #feed {
-        display: none; top: 96px; left: 14px; width: 300px; max-height: 58vh;
+        display: none; width: 300px; max-height: 58vh;
         overflow-y: auto; font-size: 12px; line-height: 1.45;
       }
       #feed h3 { font-size: 12px; color: #9aa3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
@@ -66,28 +79,40 @@
          Los modos van en una segunda fila bajo el reloj: en 375px no caben
          al lado de la línea de caja sin taparla. */
       @media (max-width: 760px) {
-        #hud-clock { top: 8px; left: 8px; font-size: 16px; padding: 6px 10px; }
+        #hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
+        #hud-clock { font-size: 16px; padding: 6px 10px; }
         #hud-clock .cash { font-size: 11px; }
-        #hud-modes { top: 88px; left: 8px; right: auto; gap: 4px; }
-        #hud-speed { bottom: 8px; left: 8px; }
-        #follow-tag { top: 140px; left: 8px; font-size: 12px; }
-        #feed { top: 140px; left: 8px; width: min(280px, 78vw); max-height: 46vh; }
-        #inspector { bottom: 66px; right: 8px; width: min(220px, 60vw); font-size: 11px; max-height: 42vh; overflow-y: auto; }
-        #hint { bottom: 62px; left: 8px; transform: none; max-width: 40vw; text-align: left; }
-        button { padding: 10px 12px; font-size: 12px; }
+        #hud-top > #hud-modes { position: static; flex-wrap: wrap; gap: 4px; padding: 6px; }
+        #follow-tag { font-size: 12px; }
+        #feed { width: min(280px, 78vw); max-height: 34vh; }
+        #hud-bottom {
+          position: fixed; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column;
+          align-items: flex-start; gap: 6px; pointer-events: none;
+        }
+        #hud-bottom > .panel { position: static; transform: none; pointer-events: auto; max-width: 100%; }
+        #hud-bottom > #hud-speed { gap: 4px; padding: 6px; }
+        #hud-speed span { display: none; }
+        #hud-bottom > #inspector { align-self: flex-end; width: min(220px, 60vw); font-size: 11px; max-height: 34vh; overflow-y: auto; }
+        #hud-bottom > #hint { text-align: left; }
+        button { padding: 8px 9px; font-size: 12px; }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CiB424R9.js"></script>
+    <script type="module" crossorigin src="./assets/index-CTFyDQ5b.js"></script>
   </head>
   <body>
     <div id="app"></div>
-    <div id="hud-clock" class="panel"><span class="day"></span><span class="time"></span></div>
-    <div id="follow-tag" class="panel"></div>
-    <div id="hud-modes" class="panel"></div>
-    <div id="hud-speed" class="panel"></div>
-    <div id="inspector" class="panel"></div>
+    <div id="hud-top">
+      <div id="hud-clock" class="panel"><span class="day"></span><span class="time"></span></div>
+      <div id="hud-modes" class="panel"></div>
+      <div id="follow-tag" class="panel"></div>
+      <div id="feed" class="panel"></div>
+    </div>
+    <div id="hud-bottom">
+      <div id="hint" class="panel"></div>
+      <div id="inspector" class="panel"></div>
+      <div id="hud-speed" class="panel"></div>
+    </div>
     <div id="report" class="panel"></div>
-    <div id="hint" class="panel"></div>
-    <div id="feed" class="panel"></div>
+    <div id="help" class="panel"></div>
   </body>
 </html>
