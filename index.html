@@ -14,27 +14,40 @@
       #inspector { user-select: text; -webkit-user-select: text; }
       .panel {
         position: fixed; background: rgba(20, 24, 36, 0.82); border: 1px solid #3a4156;
-        border-radius: 8px; padding: 10px 14px; user-select: none; backdrop-filter: blur(4px);
+        border-radius: 8px; padding: 10px 14px; user-select: none;
       }
-      /* Columnas de HUD en flujo: los paneles se apilan solos, sin tops
-         fijos que se pisen cuando un panel crece (botón de compra, feed…). */
+      /* Todo el HUD en UNA columna flex: bloque superior arriba, inferior
+         abajo. Comparten flujo, así que no pueden pisarse; si falta alto,
+         encoge el feed (que tiene scroll), nunca se tapan botones. */
+      #hud {
+        position: fixed; inset: 14px; display: flex; flex-direction: column;
+        justify-content: space-between; gap: 8px; pointer-events: none;
+      }
+      #hud .panel { position: static; pointer-events: auto; max-width: 100%; }
       #hud-top {
-        position: fixed; top: 14px; left: 14px; right: 14px; display: flex; flex-direction: column;
-        align-items: flex-start; gap: 8px; pointer-events: none;
+        flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+        align-items: flex-start; gap: 8px;
       }
-      #hud-top > .panel { position: static; pointer-events: auto; max-width: 100%; }
+      #hud-top > * { flex: 0 0 auto; }
+      /* Reloj | modos en una fila que envuelve: si no caben lado a lado
+         (móvil, tablet, cifras largas), los modos bajan a la línea siguiente. */
+      #hud-head {
+        align-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between;
+        align-items: flex-start; gap: 8px;
+      }
+      #hud-top > #feed { flex: 0 1 auto; min-height: 0; }
+      #hud-bottom { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
       /* El pellizco solo hace zoom en el mapa (canvas): en los paneles se
          anula el zoom de página de Safari, dejando el scroll vertical donde
          hay listas. iOS ignora user-scalable=no, de ahí touch-action. */
       .panel { touch-action: none; }
       #feed, #inspector, #report, #help { touch-action: pan-y; }
-      #hud-bottom { display: contents; }
       #hud-clock { font-size: 20px; letter-spacing: 1px; }
       #hud-clock .buy-block2 { margin-top: 6px; }
       #hud-clock .day { font-size: 12px; color: #9aa3b8; display: block; }
       #hud-clock .cash { display: block; font-size: 13px; color: #ffd166; margin-top: 4px; }
-      #hud-top > #hud-modes { position: fixed; top: 14px; right: 14px; display: flex; gap: 6px; }
-      #hud-speed { bottom: 14px; left: 14px; display: flex; gap: 6px; align-items: center; }
+      #hud-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+      #hud-speed { display: flex; gap: 6px; align-items: center; }
       #hud-speed span { font-size: 11px; color: #9aa3b8; margin-right: 4px; }
       button {
         font: inherit; font-size: 13px; color: #e8e4d8; background: #262c3d;
@@ -42,7 +55,18 @@
       }
       button:hover { background: #313950; }
       button.active { background: #4a5578; border-color: #6b779c; }
-      #inspector { bottom: 14px; right: 14px; width: 240px; font-size: 12px; }
+      /* Sin esto un botón desactivado se ve igual que uno activo (el color
+         de autor pisa el gris del navegador). */
+      button:disabled { opacity: 0.45; cursor: default; }
+      button:disabled:hover { background: #262c3d; }
+      /* Escritorio: el inspector va fijo a la derecha, fuera del flujo, y
+         nunca llega a la barra de modos (dos filas de botones como mucho). */
+      #hud-bottom > #inspector {
+        position: fixed; bottom: 14px; right: 14px; width: 240px;
+        max-height: calc(100% - 132px); overflow-y: auto;
+      }
+      #inspector { font-size: 12px; }
+      #hud-bottom > #hint { max-width: calc(100% - 254px); }
       #inspector h3 { font-size: 12px; color: #9aa3b8; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
       #inspector .row { margin: 5px 0; }
       #inspector .bar { height: 8px; background: #262c3d; border-radius: 4px; overflow: hidden; margin-top: 2px; }
@@ -54,6 +78,9 @@
       #report, #help {
         display: none; top: 50%; left: 50%; transform: translate(-50%, -50%);
         min-width: 260px; max-width: 90vw; font-size: 13px; z-index: 10;
+        /* El desenfoque de fondo solo en los paneles modales: en cada panel
+           del HUD costaba una pasada de composición por frame sobre el canvas. */
+        backdrop-filter: blur(4px);
       }
       #help { z-index: 11; width: 340px; max-height: 86vh; overflow-y: auto; line-height: 1.45; }
       #help h3 { font-size: 14px; color: #ffd166; margin-bottom: 8px; }
@@ -68,10 +95,7 @@
       #report td:last-child { text-align: right; }
       #report .row { margin: 6px 0; color: #9aa3b8; }
       #report button { margin-top: 8px; width: 100%; }
-      #hint {
-        display: none; bottom: 14px; left: 50%; transform: translateX(-50%);
-        font-size: 12px; color: #d9a15e; max-width: 60vw; text-align: center;
-      }
+      #hint { display: none; font-size: 12px; color: #d9a15e; }
       #feed {
         display: none; width: 300px; max-height: 58vh;
         overflow-y: auto; font-size: 12px; line-height: 1.45;
@@ -82,42 +106,54 @@
       #feed .entry[data-actor]:hover { background: #313950; }
       #feed .entry.manager { color: #ffb3a0; }
       #feed .when { color: #7c86a0; font-size: 10px; margin-right: 4px; }
-      /* Móvil y tablet: paneles compactos, botones con área táctil decente.
-         Los modos van en una segunda fila bajo el reloj: en 375px no caben
-         al lado de la línea de caja sin taparla. */
-      @media (max-width: 760px) {
-        #hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
+      /* Móvil (estrecho o apaisado bajo): paneles compactos, inspector en el
+         flujo (a la derecha) y botones con área táctil decente. */
+      @media (max-width: 760px), (max-height: 500px) {
+        #hud { inset: 8px; gap: 6px; }
+        #hud-top, #hud-head, #hud-bottom { gap: 6px; }
         #hud-clock { font-size: 16px; padding: 6px 10px; }
         #hud-clock .cash { font-size: 11px; }
-        #hud-top > #hud-modes { position: static; flex-wrap: wrap; gap: 4px; padding: 6px; }
+        #hud-modes { gap: 4px; padding: 6px; }
         #follow-tag { font-size: 12px; }
         #feed { width: min(280px, 78vw); max-height: 34vh; }
-        #hud-bottom {
-          position: fixed; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column;
-          align-items: flex-start; gap: 6px; pointer-events: none;
-        }
-        #hud-bottom > .panel { position: static; transform: none; pointer-events: auto; max-width: 100%; }
         #hud-bottom > #hud-speed { gap: 4px; padding: 6px; }
         #hud-speed span { display: none; }
-        #hud-bottom > #inspector { align-self: flex-end; width: min(220px, 60vw); font-size: 11px; max-height: 34vh; overflow-y: auto; }
-        #hud-bottom > #hint { text-align: left; }
+        #hud-bottom > #inspector {
+          position: static; align-self: flex-end; width: min(220px, 60vw); font-size: 11px; max-height: 34vh;
+        }
+        #hud-bottom > #hint { max-width: 100%; }
         button { padding: 8px 9px; font-size: 12px; }
       }
+      /* Móvil apaisado: el alto es lo escaso; los dos bloques, lado a lado. */
+      @media (max-height: 500px) and (orientation: landscape) {
+        #hud { flex-direction: row; }
+        #hud-top { flex: 1 1 0; min-width: 0; }
+        #hud-bottom { justify-content: flex-end; align-items: flex-end; max-width: 50%; }
+        #hud-bottom > #inspector { max-height: 50vh; }
+      }
+      /* Dedo, no ratón: área táctil mínima (↺ y ? medían 27×32 px). */
+      @media (pointer: coarse) {
+        button { min-width: 40px; min-height: 40px; }
+      }
     </style>
-    <script type="module" crossorigin src="./assets/index-d3ZCaAfi.js"></script>
+    <script type="module" crossorigin src="./assets/index-8DFh0CTH.js"></script>
   </head>
   <body>
     <div id="app"></div>
-    <div id="hud-top">
-      <div id="hud-clock" class="panel"><span class="day"></span><span class="time"></span></div>
-      <div id="hud-modes" class="panel"></div>
-      <div id="follow-tag" class="panel"></div>
-      <div id="feed" class="panel"></div>
-    </div>
-    <div id="hud-bottom">
-      <div id="hint" class="panel"></div>
-      <div id="inspector" class="panel"></div>
-      <div id="hud-speed" class="panel"></div>
+    <div id="hud">
+      <div id="hud-top">
+        <div id="hud-head">
+          <div id="hud-clock" class="panel"><span class="day"></span><span class="time"></span></div>
+          <div id="hud-modes" class="panel"></div>
+        </div>
+        <div id="follow-tag" class="panel"></div>
+        <div id="feed" class="panel"></div>
+      </div>
+      <div id="hud-bottom">
+        <div id="hint" class="panel"></div>
+        <div id="inspector" class="panel"></div>
+        <div id="hud-speed" class="panel"></div>
+      </div>
     </div>
     <div id="report" class="panel"></div>
     <div id="help" class="panel"></div>
